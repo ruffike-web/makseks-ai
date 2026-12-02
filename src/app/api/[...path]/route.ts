@@ -12,6 +12,7 @@ import { saveAIConfig, availableAIModels, readAIConfig } from "@/lib/ai-config";
 import { aiProviderIds } from "@/lib/ai-providers";
 import { readUIPreferences, saveUIPreferences } from "@/lib/ui-preferences";
 import { consentMatchesProvider, consentedExtractionProvider } from "@/lib/ai-consent";
+import { renderPrintPages } from "@/lib/print-pages";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ path: string[] }> };
@@ -49,6 +50,18 @@ async function handle(request: Request, context: Context) {
         return json(saveUIPreferences(parseJson(bytes)));
       }
       return new Response(null, { status: 405 });
+    }
+    if (resource === "print-pages" && path.length === 1 && request.method === "POST") {
+      const maxMb = Math.min(20, Math.max(1, Number(process.env.MAX_UPLOAD_MB) || 10));
+      const bytes = await boundedBody(request, (maxMb + 1) * 1024 * 1024);
+      const form = await new Response(bytes as BodyInit, {
+        headers: { "Content-Type": request.headers.get("content-type") ?? "" },
+      }).formData();
+      const file = form.get("file");
+      if (!(file instanceof File)) throw new Error("Vali prinditav fail.");
+      const buffer = Buffer.from(await file.arrayBuffer()),
+        meta = validateUpload(buffer, file.type, file.name, maxMb);
+      return json({ pages: await renderPrintPages(buffer, meta.mime) });
     }
     const db = getDb();
     if (resource === "companies" && path.length === 1) {

@@ -237,6 +237,41 @@ try {
   const review = page.getByRole("dialog");
   await review.getByText("PDF-ist loetud tekst", { exact: true }).click();
   await expect(review.locator("pre")).toContainText("Amount due EUR 104.00");
+  // Printing: the in-app dialog lists Windows printers and the main process
+  // prints only to a listed printer. Nothing is sent to a real printer here.
+  await review.getByRole("button", { name: "Prindi", exact: true }).click();
+  const printDialog = page.getByRole("dialog", { name: "Prindi arve" });
+  await expect(printDialog.getByLabel("Printer")).toBeEnabled({ timeout: 15000 });
+  const printerCount = await printDialog.getByLabel("Printer").locator("option").count();
+  if (printerCount < 2) throw new Error("No printers listed in the print dialog");
+  const printResult = await page.evaluate(async () => {
+    const response = await fetch("/api/print-pages", {
+      method: "POST",
+      body: (() => {
+        const form = new FormData();
+        form.append("file", new Blob([new Uint8Array([37, 80, 68, 70, 45])], { type: "application/pdf" }), "x.pdf");
+        return form;
+      })(),
+    });
+    const rendered = response.ok ? null : (await response.json()).error;
+    let rejected = "";
+    try {
+      await window.makseksDesktop.printPages({
+        pages: [{ dataUrl: "data:image/png;base64,iVBORw0KGgo=", widthPt: 595, heightPt: 842 }],
+        deviceName: "Makseks smoke test printer that does not exist",
+        copies: 1,
+      });
+    } catch (e) {
+      rejected = String(e.message);
+    }
+    return { rendered, rejected };
+  });
+  if (!printResult.rejected.includes("unknown printer"))
+    throw new Error(`Unknown printer was not rejected: ${JSON.stringify(printResult)}`);
+  if (!printResult.rendered) throw new Error("A broken PDF was accepted for printing");
+  await printDialog.getByRole("button", { name: "Sulge", exact: true }).click();
+  await expect(printDialog).toHaveCount(0);
+  console.log("Print dialog, printer list and main-process print validation PASS");
   await review.getByRole("button", { name: "Sulge arve" }).click();
   console.log(
     "Packaged Windows app: startup, migrations, company creation, API key save/remove, SEB + LHV validated XML downloads and native PDF parsing PASS",

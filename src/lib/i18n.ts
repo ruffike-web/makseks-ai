@@ -167,6 +167,22 @@ Riigikood|Country code
 Muuda tarnijat|Edit supplier
 Sulgen salvestamata muudatused?|Close without saving changes?
 Sulge|Close
+Prindi|Print
+Prindi arve|Print invoice
+Printer|Printer
+Koopiaid|Copies
+Vali printer|Choose a printer
+Laadin printereid…|Loading printers…
+Valmistan lehekülgi printimiseks…|Preparing pages for printing…
+Saadan printerisse…|Sending to the printer…
+Arve saadeti printerisse {printer}.|The invoice was sent to printer {printer}.
+Printimine ebaõnnestus. Kontrolli, et printer on sisse lülitatud ja ühendatud.|Printing failed. Check that the printer is switched on and connected.
+Printerite loetelu ei õnnestunud lugeda.|The list of printers could not be read.
+Arve saadetakse otse valitud printerisse. Paberi suurus võetakse arve esimeselt leheküljelt.|The invoice is sent straight to the selected printer. The paper size is taken from the invoice's first page.
+Vali prinditav fail.|Choose a file to print.
+Seda failitüüpi ei saa printida.|This file type cannot be printed.
+PDF-i lehekülje mõõtmed ei sobi printimiseks.|The PDF page dimensions are not suitable for printing.
+PDF-i lehekülgede ettevalmistamine printimiseks ebaõnnestus.|Preparing the PDF pages for printing failed.
 Järgmistel importidel kasutatakse parandatud nime ja aadressi, kui registrikood või kinnitatud IBAN tuvastab tarnija üheselt. Olemasoleva arve saad uuendada arve kontrollivaates.|Future imports use the corrected name and address when a registration code or verified IBAN uniquely identifies the supplier. You can update an existing invoice in the invoice review view.
 Kinnitatud IBAN-id (üks konto real)|Verified IBANs (one account per line)
 Salvesta ainult kontrollitud pangakontod. Arvelt loetud erinev konto jääb eraldi kontrollimiseks alles. Tarnija muutmisel vajavad tema seni kinnitatud, ekspordimata arved uut kinnitamist.|Save only verified bank accounts. A different account read from an invoice is retained for separate review. Editing a supplier requires their approved, unexported invoices to be approved again.
@@ -451,6 +467,10 @@ const messagePatterns: Array<[RegExp, (...values: string[]) => string]> = [
         .join(", ")}.`,
   ],
   [/^Sisesta (.+?) API-võti\./, (provider) => `Enter the ${provider} API key.`],
+  [
+    /^Printida saab kuni (\d+)-leheküljelist arvet\./,
+    (pages) => `Invoices of up to ${pages} pages can be printed.`,
+  ],
   [
     /^Fail on tühi või ületab (\d+(?:\.\d+)?) MB piiri\./,
     (limit) => `The file is empty or exceeds the ${limit} MB limit.`,

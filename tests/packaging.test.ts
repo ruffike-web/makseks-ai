@@ -32,9 +32,11 @@ it("packages every local module the desktop shell requires", async () => {
     expect(shipped, `${name} must be in desktop/builder.cjs files`).toContain(name);
     const code = readFileSync(`desktop/app/${name}`, "utf8");
     for (const match of code.matchAll(/require\(\s*["']\.\/([^"']+)["']\s*\)/g)) pending.push(match[1]);
-    for (const match of code.matchAll(/["']([\w-]+\.html)["']/g)) {
+    // Modules loaded by path rather than require, such as the preload script.
+    for (const match of code.matchAll(/path\.join\(__dirname,\s*["']([\w-]+\.cjs)["']\)/g)) pending.push(match[1]);
+    for (const match of code.matchAll(/path\.join\(__dirname,\s*["']([\w-]+\.html)["']\)/g)) {
       expect(shipped, `${match[1]} must be in desktop/builder.cjs files`).toContain(match[1]);
     }
   }
-  expect([...seen].sort()).toEqual(["key-protection.cjs", "main.cjs", "paths.cjs"]);
+  expect([...seen].sort()).toEqual(["key-protection.cjs", "main.cjs", "paths.cjs", "preload.cjs", "printing.cjs"]);
 });

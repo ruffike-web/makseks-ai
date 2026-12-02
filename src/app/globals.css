@@ -1123,10 +1123,31 @@ td small {
   padding: 0 2px 13px;
   color: var(--muted);
 }
-.preview-toolbar a {
+.preview-toolbar a,
+.preview-action {
   display: flex;
   align-items: center;
   gap: 4px;
+}
+.preview-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.preview-action {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.preview-action:hover,
+.preview-action:focus-visible {
+  text-decoration: underline;
+}
+.print-backdrop {
+  z-index: 30;
 }
 .document-preview iframe {
   width: 100%;

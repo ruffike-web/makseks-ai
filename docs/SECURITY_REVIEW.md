@@ -1,5 +1,13 @@
 # Koodi- ja turvaülevaatus / Code and security review
 
+## 0.8.4 printimine ja sõltuvuste uuendus / Printing and dependency update — 02.12.2026
+
+**Printimine.** Windowsi süsteemne printimisaken andis Electronis printeriga Canon LBP251 (V4 draiver, WSD-port) vea 0x8000ffff ka tavalise HTML-lehe printimisel, seega põhjus ei olnud PDF-i eelvaates. Kohalik server teisendab arve lehekülgedeks (PDF-i lehed ~200 dpi PNG-pildina, kuni 30 lehekülge), põhiprotsess prindib need peidetud aknas otse valitud printerisse (`silent: true`, `deviceName`), ilma süsteemse aknata. Eelvaatesse lisati preload-sild ainult kahe funktsiooniga: printerite loetelu ja printimine. Põhiprotsess võtab päringuid vastu ainult rakenduse enda lehelt põhiaknas, lubab ainult Windowsi printerite loetelus olevaid printereid, 1–20 koopiat ning PNG/JPEG andmeid kuni 30 lehekülge ja 120 MB. Printimisaknas JavaScript ei tööta; ajutised failid kustutatakse pärast printimist. Testid: ühiktestid päringu kontrollile, lehekülgede teisendamisele ja API marsruudile; peidetud Electroni aknas kontrolliti `printToPDF` abil, et 3 lehekülge annavad servavarudega ja ilma 3 paberilehte; pakendatud rakenduse kontroll avab printimisakna, loeb printerid ja kontrollib tundmatu printeri tagasilükkamist. Päris paberile printimist automaatselt ei testitud.
+
+**Sõltuvused.** Uued teated, uuendused sama põhiversiooni piires: `next` ja `eslint-config-next` 16.4.2 → 16.4.6 (7 Next.js-i teadet), `cross-spawn` → 7.1.2 (kriitiline, Windowsi käsusüst), `ws` → 8.23.1, `fast-xml-parser` → 5.12.1, Prisma `effect` 3.20.0 → 3.22.6 (override), `minimatch` override 11.0.4 → 11.0.10. `tar` 7.5.22 → 8.0.5 ainult `app-builder-lib` all (override; arendus-/ehitustööriist). Windowsi paketi koostamine ja kõik pakendatud rakenduse kontrollid läbisid. `npm audit --omit=dev`: 0; sõltuvuspoliitika: PASS.
+
+English: the Windows system print dialog fails in Electron with error 0x8000ffff for the Canon LBP251 V4 driver even for plain HTML. Printing now renders invoice pages on the local server and prints them silently to a printer chosen in an in-app dialog, through a minimal preload bridge validated in the main process. Dependencies updated for new advisories (Next.js 16.4.6, cross-spawn, ws, fast-xml-parser, effect, minimatch, tar). Production audit: zero.
+
 ## 0.8.3 koodiülevaatuse parandused / Code review fixes — 11.11.2026
 
 [GitHubi issue #2](https://github.com/ruffike-web/makseks-ai/issues/2) välise koodiülevaatuse põhjal parandati andmete ja maksete turvalisust mõjutavad vead ning lisati puuduvad testid. EXE allkirjastamine (punkt 16) ja ülevaatuse madalama prioriteediga punktid (12, 13, 15, 26–29, 31, 32) jäid sellest väljalaskest välja.

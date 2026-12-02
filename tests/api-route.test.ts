@@ -121,6 +121,19 @@ describe("API route", () => {
     expect((await call("DELETE", `invoices/${created.data.id}`)).status).toBe(400);
     expect((await call("DELETE", `invoices/${created.data.id}?version=0`)).status).toBe(200);
   });
+  it("renders invoice pages for printing and rejects files that are not invoices", async () => {
+    const form = new FormData();
+    form.set("file", new File([new Uint8Array(invoicePdf())], "invoice.pdf", { type: "application/pdf" }));
+    const response = await call("POST", "print-pages", undefined, form);
+    expect(response.status).toBe(200);
+    expect(response.data.pages).toHaveLength(1);
+    expect(response.data.pages[0].dataUrl).toMatch(/^data:image\/png;base64,/);
+    const bad = new FormData();
+    bad.set("file", new File(["<script>"], "invoice.pdf", { type: "application/pdf" }));
+    const rejected = await call("POST", "print-pages", undefined, bad);
+    expect(rejected.status).toBe(400);
+    expect(rejected.data.error).toBe("Faili sisu ei vasta PDF-, JPG- või PNG-vormingule.");
+  });
   it("returns 404 for extra path segments and a fixed message for malformed JSON", async () => {
     const created = await call("POST", "invoices", {});
     expect((await call("POST", `invoices/${created.data.id}/approve/extra`, {})).status).toBe(404);

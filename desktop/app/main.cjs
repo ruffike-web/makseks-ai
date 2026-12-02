@@ -6,6 +6,7 @@ const {
   shell,
   session,
   safeStorage,
+  ipcMain,
 } = require("electron");
 const { spawn } = require("node:child_process");
 const { randomBytes } = require("node:crypto");
@@ -14,6 +15,7 @@ const net = require("node:net");
 const fs = require("node:fs");
 const { dataDirectory } = require("./paths.cjs");
 const { attachKeyProtection } = require("./key-protection.cjs");
+const { validatePrintRequest, printPages } = require("./printing.cjs");
 
 app.setName("Makseks AI");
 app.setAppUserModelId("ee.arvemakseks.desktop");
@@ -273,7 +275,30 @@ else {
           nodeIntegration: false,
           contextIsolation: true,
           sandbox: true,
+          preload: path.join(__dirname, "preload.cjs"),
         },
+      });
+      // Only the app's own page in the main window may print.
+      const trusted = (event) =>
+        Boolean(origin) &&
+        event.sender === window.webContents &&
+        (event.senderFrame?.url ?? "").startsWith(`${origin}/`);
+      ipcMain.handle("makseks:list-printers", async (event) => {
+        if (!trusted(event)) throw new Error("forbidden");
+        const printers = await window.webContents.getPrintersAsync();
+        return printers.map((printer) => ({ name: printer.name, displayName: printer.displayName || printer.name }));
+      });
+      let printing = false;
+      ipcMain.handle("makseks:print-pages", async (event, payload) => {
+        if (!trusted(event)) throw new Error("forbidden");
+        if (printing) throw new Error("busy");
+        printing = true;
+        try {
+          const names = (await window.webContents.getPrintersAsync()).map((printer) => printer.name);
+          await printPages({ BrowserWindow, request: validatePrintRequest(payload, names) });
+        } finally {
+          printing = false;
+        }
       });
       // Keep the version in the title bar; pages would otherwise replace it.
       window.on("page-title-updated", (event) => event.preventDefault());

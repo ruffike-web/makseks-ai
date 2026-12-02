@@ -6,9 +6,9 @@
 
 Download a package from the public [Releases page](https://github.com/ruffike-web/makseks-ai/releases):
 
-- **Fast portable (recommended):** extract all of `Makseks-AI-0.8.3-portable-kiire.zip`, then run `Makseks AI.exe`. Keep the entire folder together, including the `Makseks-AI.portable` marker. Do not launch the executable inside the ZIP viewer.
-- **Installer:** run `Makseks-AI-0.8.3-setup.exe`, choose an installation directory and launch the application from the Start menu.
-- **Single-file portable:** `Makseks-AI-0.8.3-portable.exe` extracts the application to a temporary directory on each launch and therefore starts more slowly.
+- **Fast portable (recommended):** extract all of `Makseks-AI-0.8.4-portable-kiire.zip`, then run `Makseks AI.exe`. Keep the entire folder together, including the `Makseks-AI.portable` marker. Do not launch the executable inside the ZIP viewer.
+- **Installer:** run `Makseks-AI-0.8.4-setup.exe`, choose an installation directory and launch the application from the Start menu.
+- **Single-file portable:** `Makseks-AI-0.8.4-portable.exe` extracts the application to a temporary directory on each launch and therefore starts more slowly.
 
 Windows x64 is required. The runtime and bank schemas are included. The executable is unsigned, so Windows SmartScreen may show an unknown-publisher notice.
 
@@ -90,6 +90,10 @@ Supported profiles are SEB, LHV, Coop Pank and Swedbank (formerly Hansapank). Al
 
 For an Estonian account the reference must pass the 7-3-1 check; otherwise the invoice is marked invalid and cannot be exported. When a foreign supplier (e.g. with a Finnish account) uses its own reference that fails 7-3-1, it is sent as free text in the payment description, e.g. `Ref 12345678901234567890, Arve 1001`. A yellow warning is shown, but the invoice stays exportable. Check that the description matches what the invoice requires.
 
+## Print an invoice
+
+While reviewing an invoice, choose **Print** above the preview, then a printer and the number of copies. The application sends the invoice straight to that printer without the Windows print dialog, which fails with error 0x8000ffff for some printer drivers. The last printer used is remembered. The paper size is taken from the invoice's first page and each page is fitted to the printer's printable area. The PDF viewer's own print button still uses the Windows dialog and may not work with every printer. The preview and printing are available after adding an invoice until the application is closed.
+
 ## Configure AI
 
 Open **Settings → AI connection**. Select a provider, choose or type a model ID and enter that provider's API key. **Check key and load models** refreshes the available catalog without sending an invoice. Save AI settings, then enable AI reading for the active company. Changing provider disables existing AI consent until enabled again for that provider.
@@ -138,10 +142,10 @@ Use Node.js 24 on Windows. See the overview for dependency installation and data
 For a fresh output folder when an old running executable locks the default one:
 
 ```powershell
-$env:ARVE_RELEASE_DIR='release/build-0.8.3'
+$env:ARVE_RELEASE_DIR='release/build-0.8.4'
 npm.cmd run build
 npm.cmd run desktop:stage
-npx.cmd electron-builder --config desktop/builder.cjs --config.directories.output=release/build-0.8.3 --win --x64 --publish never
+npx.cmd electron-builder --config desktop/builder.cjs --config.directories.output=release/build-0.8.4 --win --x64 --publish never
 node desktop/audit.mjs
 node desktop/fast-portable.mjs
 ```
