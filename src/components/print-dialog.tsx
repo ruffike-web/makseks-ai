@@ -27,7 +27,9 @@ export function viewerUrl(url: string) {
 async function pagesFor(preview: Preview): Promise<PrintPage[]> {
   const blob = await (await fetch(preview.url)).blob();
   const form = new FormData();
-  form.append("file", new File([blob], "invoice", { type: preview.mime }));
+  // The upload check also requires a matching file extension.
+  const extension = preview.mime === "application/pdf" ? "pdf" : preview.mime === "image/png" ? "png" : "jpg";
+  form.append("file", new File([blob], `invoice.${extension}`, { type: preview.mime }));
   return (await api<{ pages: PrintPage[] }>("print-pages", "POST", form)).pages;
 }
 

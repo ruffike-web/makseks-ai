@@ -288,9 +288,33 @@ try {
   if (!printResult.rejected.includes("unknown printer"))
     throw new Error(`Unknown printer was not rejected: ${JSON.stringify(printResult)}`);
   if (!printResult.rendered) throw new Error("A broken PDF was accepted for printing");
+  // Click the dialog's Print button for real. Only the last step, sending to
+  // the printer, is replaced so that nothing reaches paper.
+  await application.evaluate(({ ipcMain }) => {
+    globalThis.printed = null;
+    ipcMain.removeHandler("makseks:print-pages");
+    ipcMain.handle("makseks:print-pages", (_event, payload) => {
+      globalThis.printed = {
+        deviceName: payload.deviceName,
+        copies: payload.copies,
+        pages: payload.pages.map((page) => ({
+          png: /^data:image\/png;base64,/.test(page.dataUrl),
+          widthPt: Math.round(page.widthPt),
+          heightPt: Math.round(page.heightPt),
+        })),
+      };
+    });
+  });
+  const chosenPrinter = await printDialog.getByLabel("Printer").locator("option").nth(1).getAttribute("value");
+  await printDialog.getByLabel("Printer").selectOption(chosenPrinter);
+  await printDialog.getByLabel("Koopiaid").fill("2");
+  await printDialog.getByRole("button", { name: "Prindi", exact: true }).click();
+  await expect(printDialog.getByRole("status")).toHaveText(`Arve saadeti printerisse ${chosenPrinter}.`, { timeout: 30000 });
+  const printed = await application.evaluate(() => globalThis.printed);
+  expect(printed).toEqual({ deviceName: chosenPrinter, copies: 2, pages: [{ png: true, widthPt: 595, heightPt: 842 }] });
   await printDialog.getByRole("button", { name: "Sulge", exact: true }).click();
   await expect(printDialog).toHaveCount(0);
-  console.log("Print dialog, printer list and main-process print validation PASS");
+  console.log("Print dialog: printer list, Print button with the imported PDF and main-process print validation PASS");
   await review.getByRole("button", { name: "Sulge arve" }).click();
   console.log(
     "Packaged Windows app: startup, migrations, company creation, API key save/remove, SEB + LHV validated XML downloads and native PDF parsing PASS",
