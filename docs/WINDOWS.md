@@ -91,7 +91,7 @@ Eesti kontole makstes peab viitenumber läbima 7-3-1 kontrolli; vastasel juhul o
 
 ## Arve printimine
 
-Arve kontrollimisel vali eelvaate kohal **Prindi**, seejärel printer ja koopiate arv. Programm saadab arve otse valitud printerisse, ilma Windowsi printimisaknata. Mõne printeridraiveri puhul annab see aken vea 0x8000ffff. Viimati kasutatud printer jäetakse meelde. Paberi suurus võetakse arve esimeselt leheküljelt ja iga lehekülg sobitatakse printeri prinditavale alale. PDF-i eelvaate enda printimisnupp kasutab endiselt Windowsi akent ega pruugi kõigi printeritega töötada. Eelvaade ja printimine on saadaval kuni programmi sulgemiseni pärast arve lisamist.
+Arve kontrollimisel vali eelvaate kohal **Prindi** või vajuta **Ctrl+P**, seejärel printer ja koopiate arv. Programm saadab arve otse valitud printerisse, ilma Windowsi printimisaknata. Mõne printeridraiveri puhul annab see aken vea 0x8000ffff, seetõttu on PDF-i eelvaate enda tööriistariba koos printimisnupuga peidetud. Eelvalitud on viimati kasutatud printer, esimesel korral Windowsi vaikeprinter. Paberi suurus võetakse arve esimeselt leheküljelt (A4, A5, A3, Letter jt nime järgi, muud mõõdud täpse suurusega) ja iga lehekülg sobitatakse printeri prinditavale alale. Eelvaade ja printimine on saadaval kuni programmi sulgemiseni pärast arve lisamist.
 
 ## Andmed ja varundamine
 

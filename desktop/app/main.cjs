@@ -283,10 +283,27 @@ else {
         Boolean(origin) &&
         event.sender === window.webContents &&
         (event.senderFrame?.url ?? "").startsWith(`${origin}/`);
+      // The page origin uses a new port on every start, so the renderer's
+      // localStorage cannot remember the printer; keep it here instead.
+      const printerFile = path.join(dataDir, "printer.json");
+      const lastPrinter = () => {
+        try {
+          const { name } = JSON.parse(fs.readFileSync(printerFile, "utf8"));
+          return typeof name === "string" ? name : "";
+        } catch {
+          return "";
+        }
+      };
       ipcMain.handle("makseks:list-printers", async (event) => {
         if (!trusted(event)) throw new Error("forbidden");
         const printers = await window.webContents.getPrintersAsync();
-        return printers.map((printer) => ({ name: printer.name, displayName: printer.displayName || printer.name }));
+        const last = lastPrinter();
+        return printers.map((printer) => ({
+          name: printer.name,
+          displayName: printer.displayName || printer.name,
+          isDefault: Boolean(printer.isDefault),
+          isLast: printer.name === last,
+        }));
       });
       let printing = false;
       ipcMain.handle("makseks:print-pages", async (event, payload) => {
@@ -295,11 +312,35 @@ else {
         printing = true;
         try {
           const names = (await window.webContents.getPrintersAsync()).map((printer) => printer.name);
-          await printPages({ BrowserWindow, request: validatePrintRequest(payload, names) });
+          const request = validatePrintRequest(payload, names);
+          await printPages({ BrowserWindow, request });
+          try {
+            fs.writeFileSync(printerFile, JSON.stringify({ name: request.deviceName }));
+          } catch {}
         } finally {
           printing = false;
         }
       });
+      // Ctrl+P opens the app's own print dialog. The PDF viewer would open the
+      // Windows system dialog, which fails for some printer drivers.
+      const printShortcut = (event, input) => {
+        if (
+          input.type === "keyDown" &&
+          (input.control || input.meta) &&
+          !input.alt &&
+          input.key.toLowerCase() === "p"
+        ) {
+          event.preventDefault();
+          if (!window.isDestroyed()) {
+            window.focus();
+            window.webContents.send("makseks:print-shortcut");
+          }
+        }
+      };
+      window.webContents.on("before-input-event", printShortcut);
+      window.webContents.on("did-create-window", (child) =>
+        child.webContents.on("before-input-event", printShortcut),
+      );
       // Keep the version in the title bar; pages would otherwise replace it.
       window.on("page-title-updated", (event) => event.preventDefault());
       await window.loadFile(path.join(__dirname, "loading.html"), {

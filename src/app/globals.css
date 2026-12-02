@@ -1146,6 +1146,19 @@ td small {
 .preview-action:focus-visible {
   text-decoration: underline;
 }
+.preview-print {
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--paper);
+}
+.preview-print:hover,
+.preview-print:focus-visible {
+  text-decoration: none;
+  background: var(--accent-pale);
+}
 .print-backdrop {
   z-index: 30;
 }

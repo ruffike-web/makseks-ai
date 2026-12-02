@@ -12,7 +12,7 @@ const { validatePrintRequest, pageSetup, printDocumentHtml } = require("../deskt
   };
   pageSetup: (images: { widthPt: number; heightPt: number }[]) => {
     landscape: boolean;
-    pageSize: { width: number; height: number };
+    pageSize: string | { width: number; height: number };
   };
   printDocumentHtml: (images: { extension: string }[]) => string;
 };
@@ -59,16 +59,20 @@ describe("desktop print request", () => {
   ])("rejects %j", (payload, message) => {
     expect(() => validatePrintRequest(payload, printers)).toThrow(message);
   });
-  it("uses the first page size in microns and detects landscape", () => {
-    // A4 is 210 x 297 mm; allow rounding of a few microns.
-    const portrait = pageSetup([{ widthPt: 595.28, heightPt: 841.89 }]);
-    const landscape = pageSetup([{ widthPt: 841.89, heightPt: 595.28 }]);
-    expect(portrait.landscape).toBe(false);
-    expect(landscape.landscape).toBe(true);
-    for (const setup of [portrait, landscape]) {
-      expect(Math.abs(setup.pageSize.width - 210000)).toBeLessThan(10);
-      expect(Math.abs(setup.pageSize.height - 297000)).toBeLessThan(10);
-    }
+  it("uses standard paper names and detects landscape", () => {
+    expect(pageSetup([{ widthPt: 595.28, heightPt: 841.89 }])).toEqual({ landscape: false, pageSize: "A4" });
+    expect(pageSetup([{ widthPt: 841.89, heightPt: 595.28 }])).toEqual({ landscape: true, pageSize: "A4" });
+    // Scanned A4 pages are often a few points off.
+    expect(pageSetup([{ widthPt: 596, heightPt: 843 }]).pageSize).toBe("A4");
+    expect(pageSetup([{ widthPt: 612, heightPt: 792 }]).pageSize).toBe("Letter");
+  });
+  it("uses a custom size in microns for other papers", () => {
+    // 100 x 200 mm receipt; allow rounding of a few microns.
+    const setup = pageSetup([{ widthPt: 283.46, heightPt: 566.93 }]);
+    const size = setup.pageSize as { width: number; height: number };
+    expect(setup.landscape).toBe(false);
+    expect(Math.abs(size.width - 100000)).toBeLessThan(10);
+    expect(Math.abs(size.height - 200000)).toBeLessThan(10);
   });
   it("puts each page image on its own printed page without scripts", () => {
     const html = printDocumentHtml([{ extension: "png" }, { extension: "jpg" }]);

@@ -239,11 +239,30 @@ try {
   await expect(review.locator("pre")).toContainText("Amount due EUR 104.00");
   // Printing: the in-app dialog lists Windows printers and the main process
   // prints only to a listed printer. Nothing is sent to a real printer here.
-  await review.getByRole("button", { name: "Prindi", exact: true }).click();
+  // The PDF viewer's own toolbar (with the failing system print button) is hidden.
+  await expect(review.locator("iframe")).toHaveAttribute("src", /^blob:.*#toolbar=0$/);
+  await expect(review.getByRole("link", { name: /Ava eraldi/ })).toHaveAttribute("href", /#toolbar=0$/);
+  // Ctrl+P opens the app's print dialog. Focus stays on the app page, not the
+  // PDF viewer, so a failure can never open the Windows system print dialog.
+  await review.getByRole("heading").first().click();
+  // Playwright key presses bypass Electron's before-input-event; send a native one.
+  await application.evaluate(({ BrowserWindow }) => {
+    const contents = BrowserWindow.getAllWindows()[0].webContents;
+    contents.sendInputEvent({ type: "keyDown", keyCode: "P", modifiers: ["control"] });
+    contents.sendInputEvent({ type: "keyUp", keyCode: "P", modifiers: ["control"] });
+  });
   const printDialog = page.getByRole("dialog", { name: "Prindi arve" });
   await expect(printDialog.getByLabel("Printer")).toBeEnabled({ timeout: 15000 });
   const printerCount = await printDialog.getByLabel("Printer").locator("option").count();
   if (printerCount < 2) throw new Error("No printers listed in the print dialog");
+  const hasDefault = await page.evaluate(async () =>
+    (await window.makseksDesktop.listPrinters()).some((p) => p.isDefault),
+  );
+  if (hasDefault) await expect(printDialog.getByLabel("Printer")).not.toHaveValue("");
+  await printDialog.getByRole("button", { name: "Sulge", exact: true }).click();
+  await expect(printDialog).toHaveCount(0);
+  await review.getByRole("button", { name: "Prindi", exact: true }).click();
+  await expect(printDialog.getByLabel("Printer")).toBeEnabled({ timeout: 15000 });
   const printResult = await page.evaluate(async () => {
     const response = await fetch("/api/print-pages", {
       method: "POST",

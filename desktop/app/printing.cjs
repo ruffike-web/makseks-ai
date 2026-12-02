@@ -35,13 +35,33 @@ function validatePrintRequest(payload, printerNames) {
   return { images, deviceName, copies };
 }
 
+// Standard papers in points (short side, long side). Printer drivers accept
+// these by name more reliably than a custom size.
+const NAMED_PAPERS = [
+  ["A3", 841.89, 1190.55],
+  ["A4", 595.28, 841.89],
+  ["A5", 419.53, 595.28],
+  ["Letter", 612, 792],
+  ["Legal", 612, 1008],
+  ["Tabloid", 792, 1224],
+];
+const PAPER_TOLERANCE_PT = 6;
+
 function pageSetup(images) {
   // Use the first page for paper size; every page is fitted inside it.
   const { widthPt, heightPt } = images[0];
   const landscape = widthPt > heightPt;
-  const shortSide = Math.round(Math.min(widthPt, heightPt) * POINT_IN_MICRONS);
-  const longSide = Math.round(Math.max(widthPt, heightPt) * POINT_IN_MICRONS);
-  return { landscape, pageSize: { width: shortSide, height: longSide } };
+  const shortPt = Math.min(widthPt, heightPt);
+  const longPt = Math.max(widthPt, heightPt);
+  const named = NAMED_PAPERS.find(
+    ([, short, long]) =>
+      Math.abs(short - shortPt) <= PAPER_TOLERANCE_PT && Math.abs(long - longPt) <= PAPER_TOLERANCE_PT,
+  );
+  if (named) return { landscape, pageSize: named[0] };
+  return {
+    landscape,
+    pageSize: { width: Math.round(shortPt * POINT_IN_MICRONS), height: Math.round(longPt * POINT_IN_MICRONS) },
+  };
 }
 
 function printDocumentHtml(images) {

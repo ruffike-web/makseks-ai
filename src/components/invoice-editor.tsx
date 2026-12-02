@@ -16,7 +16,7 @@ import {
   IconExternalLink,
 } from "@tabler/icons-react";
 import { euro } from "./api";
-import { PrintButton } from "./print-dialog";
+import { PrintButton, viewerUrl } from "./print-dialog";
 export type Preview = { url: string; mime: string; text?: string };
 type Props = {
   invoice: InvoiceView;
@@ -167,7 +167,7 @@ export function InvoiceEditor({
               {preview && (
                 <span className="preview-actions">
                   <PrintButton preview={preview} />
-                  <a href={preview.url} target="_blank" rel="noreferrer">
+                  <a href={viewerUrl(preview.url)} target="_blank" rel="noreferrer">
                     {t("Ava eraldi")} <IconExternalLink size={14} />
                   </a>
                 </span>
@@ -179,7 +179,7 @@ export function InvoiceEditor({
                 <img src={preview.url} alt={t("Üleslaaditud ostuarve")} />
               </div>
             ) : preview?.mime === "application/pdf" ? (
-              <iframe title={t("Algne ostuarve")} src={preview.url} />
+              <iframe title={t("Algne ostuarve")} src={viewerUrl(preview.url)} />
             ) : (
               <div className="preview-empty">
                 <p>{t("Algdokumendi eelvaade pole saadaval.")}</p>

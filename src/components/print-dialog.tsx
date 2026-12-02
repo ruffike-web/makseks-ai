@@ -6,16 +6,22 @@ import { api } from "./api";
 import type { PrintPage } from "@/lib/print-pages";
 import type { Preview } from "./invoice-editor";
 
-type Printer = { name: string; displayName: string };
+type Printer = { name: string; displayName: string; isDefault?: boolean; isLast?: boolean };
 type DesktopPrinting = {
   listPrinters: () => Promise<Printer[]>;
   printPages: (request: { pages: PrintPage[]; deviceName: string; copies: number }) => Promise<void>;
+  onPrintShortcut?: (callback: () => void) => () => void;
 };
-const printerKey = "makseks-printer";
 
 export function desktopPrinting(): DesktopPrinting | null {
   if (typeof window === "undefined") return null;
   return (window as unknown as { makseksDesktop?: DesktopPrinting }).makseksDesktop ?? null;
+}
+
+// In the desktop app the PDF viewer's own toolbar is hidden: its print button
+// opens the Windows system dialog, which fails for some printer drivers.
+export function viewerUrl(url: string) {
+  return desktopPrinting() ? `${url}#toolbar=0` : url;
 }
 
 async function pagesFor(preview: Preview): Promise<PrintPage[]> {
@@ -28,10 +34,11 @@ async function pagesFor(preview: Preview): Promise<PrintPage[]> {
 export function PrintButton({ preview }: { preview: Preview }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
+  useEffect(() => desktopPrinting()?.onPrintShortcut?.(() => setOpen(true)), []);
   if (!desktopPrinting()) return null;
   return (
     <>
-      <button type="button" className="preview-action" onClick={() => setOpen(true)}>
+      <button type="button" className="preview-action preview-print" onClick={() => setOpen(true)}>
         <IconPrinter size={14} /> {t("Prindi")}
       </button>
       {open && <PrintDialog preview={preview} close={() => setOpen(false)} />}
@@ -52,13 +59,8 @@ function PrintDialog({ preview, close }: { preview: Preview; close: () => void }
       .listPrinters()
       .then((list) => {
         setPrinters(list);
-        let remembered = "";
-        try {
-          remembered = localStorage.getItem(printerKey) ?? "";
-        } catch {}
-        setPrinter((current) =>
-          current || (list.some((p) => p.name === remembered) ? remembered : ""),
-        );
+        const preferred = list.find((p) => p.isLast) ?? list.find((p) => p.isDefault);
+        setPrinter((current) => current || preferred?.name || "");
       })
       .catch(() => {
         setPrinters([]);
@@ -82,9 +84,6 @@ function PrintDialog({ preview, close }: { preview: Preview; close: () => void }
     try {
       setStatus({ text: t("Saadan printerisse…"), error: false });
       await desktopPrinting()!.printPages({ pages, deviceName: printer, copies });
-      try {
-        localStorage.setItem(printerKey, printer);
-      } catch {}
       setStatus({ text: t("Arve saadeti printerisse {printer}.", { printer }), error: false });
     } catch (e) {
       const reason = e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, "") : "";

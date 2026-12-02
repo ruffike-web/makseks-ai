@@ -92,7 +92,7 @@ For an Estonian account the reference must pass the 7-3-1 check; otherwise the i
 
 ## Print an invoice
 
-While reviewing an invoice, choose **Print** above the preview, then a printer and the number of copies. The application sends the invoice straight to that printer without the Windows print dialog, which fails with error 0x8000ffff for some printer drivers. The last printer used is remembered. The paper size is taken from the invoice's first page and each page is fitted to the printer's printable area. The PDF viewer's own print button still uses the Windows dialog and may not work with every printer. The preview and printing are available after adding an invoice until the application is closed.
+While reviewing an invoice, choose **Print** above the preview or press **Ctrl+P**, then a printer and the number of copies. The application sends the invoice straight to that printer without the Windows print dialog, which fails with error 0x8000ffff for some printer drivers; the PDF viewer's own toolbar, with its print button, is therefore hidden. The last printer used is preselected, or the Windows default printer the first time. The paper size is taken from the invoice's first page (A4, A5, A3, Letter and similar by name, other sizes exactly) and each page is fitted to the printer's printable area. The preview and printing are available after adding an invoice until the application is closed.
 
 ## Configure AI
 
